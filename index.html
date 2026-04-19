@@ -20,6 +20,8 @@
             justify-content: center;
             align-items: center;
             min-height: 100vh;
+            -webkit-user-select: none;
+            user-select: none;
         }
         .container {
             background: var(--white);
@@ -50,6 +52,7 @@
             font-size: 13px;
             margin-bottom: 20px;
             border: 1px solid #e2e8f0;
+            line-height: 1.5;
         }
         input {
             width: 100%;
@@ -77,10 +80,6 @@
             font-size: 16px;
             cursor: pointer;
             text-transform: uppercase;
-            transition: transform 0.2s;
-        }
-        .btn-access:active {
-            transform: scale(0.98);
         }
         .link-grid {
             display: none;
@@ -123,8 +122,8 @@
 
     <div id="linkSection" class="link-grid">
         <div class="status-box" style="background: #dcfce7; color: #166534; border-color: #bbf7d0;">
-            <b>AKSES DITERIMA</b><br>
-            Sisa Waktu: <span id="expiryTimer">--</span>
+            <b id="accessTitle">AKSES DITERIMA</b><br>
+            <span id="expiryTimer">Masa aktif akan muncul setelah login ke-3</span>
         </div>
         <a href="huruf_adv_3.html" class="test-link">SIMULASI HURUF HILANG (PAKET A)</a>
         <a href="huruf_adv_4.html" class="test-link">SIMULASI HURUF HILANG (PAKET B)</a>
@@ -132,16 +131,16 @@
 
     <div class="footer">
         &copy; 2026 Persona Research & Consulting<br>
-        Digital Assessment Security System
+        WA: 0877 425 5786
     </div>
 </div>
 
 <script>
     const CONFIG = {
         pass: "agung2002",
-        maxDevices: 2,
+        maxDevices: 3, 
         durationDays: 7,
-        storageKey: "psy_access_data"
+        storageKey: "psy_metrics_portal"
     };
 
     function validateAccess() {
@@ -159,15 +158,13 @@
             return;
         }
 
-        // Logika Device & Expiry
         if (!localData.authorized) {
             localData.devicesUsed += 1;
             localData.authorized = true;
 
-            // Expired 1 minggu berlaku SETELAH device ke-2 login
-            if (localData.devicesUsed >= CONFIG.maxDevices) {
-                const expiry = now + (CONFIG.durationDays * 24 * 60 * 60 * 1000);
-                localData.expiryTime = expiry;
+            // Expired 1 minggu dimulai setelah device login ke-3
+            if (localData.devicesUsed >= CONFIG.maxDevices && !localData.expiryTime) {
+                localData.expiryTime = now + (CONFIG.durationDays * 24 * 60 * 60 * 1000);
             }
         }
 
@@ -180,25 +177,24 @@
         const now = new Date().getTime();
 
         if (localData && localData.authorized) {
-            // Cek apakah sudah expired (jika timer sudah diset oleh device ke-2)
+            // Cek masa aktif jika sudah terpicu oleh device ke-3
             if (localData.expiryTime && now > localData.expiryTime) {
-                document.getElementById('deviceStatus').innerHTML = "<b style='color:red'>MASA AKSES HABIS</b>";
+                document.getElementById('deviceStatus').innerHTML = "<b style='color:red'>MASA AKSES HABIS</b><br>Batas 1 minggu telah terlampaui.";
                 document.getElementById('passInput').style.display = "none";
                 document.querySelector('.btn-access').style.display = "none";
                 return;
             }
 
-            // Tampilkan Link
             document.getElementById('loginSection').style.display = "none";
             document.getElementById('linkSection').style.display = "grid";
 
             if (localData.expiryTime) {
                 updateTimer(localData.expiryTime);
             } else {
-                document.getElementById('expiryTimer').textContent = "Aktif (Device 1/2)";
+                document.getElementById('expiryTimer').textContent = `Status: Aktif (Device ${localData.devicesUsed}/${CONFIG.maxDevices})`;
             }
         } else {
-            document.getElementById('deviceStatus').textContent = "Menunggu otorisasi...";
+            document.getElementById('deviceStatus').textContent = "Silakan masukkan password untuk akses modul.";
         }
     }
 
@@ -206,13 +202,17 @@
         setInterval(() => {
             const now = new Date().getTime();
             const diff = expiry - now;
+            if (diff <= 0) {
+                location.reload();
+                return;
+            }
             const days = Math.floor(diff / (1000 * 60 * 60 * 24));
             const hours = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
-            document.getElementById('expiryTimer').textContent = `${days} Hari ${hours} Jam`;
+            const mins = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            document.getElementById('expiryTimer').textContent = `Sisa Waktu: ${days} Hari ${hours} Jam ${mins} Menit`;
         }, 1000);
     }
 
-    // Jalankan pengecekan saat load
     window.onload = checkState;
 </script>
 
